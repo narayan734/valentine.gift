@@ -1,0 +1,1434 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>For You 💖</title>
+  <style>
+    :root{
+      --bg1:#ff7aa2;
+      --bg2:#ffd1dc;
+      --bg3:#fff3f7;
+      --text:#1f1420;
+      --muted: rgba(31,20,32,0.65);
+      --card: rgba(255,255,255,0.76);
+      --stroke: rgba(255,255,255,0.60);
+      --shadow: 0 18px 60px rgba(20, 8, 18, 0.18);
+      --hot: #ff3e74;
+    }
+
+    *{ box-sizing:border-box; }
+    html, body { height: 100%; }
+    body{
+      margin:0;
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      overflow-x:hidden;
+      background:
+        radial-gradient(1200px 800px at 15% 15%, rgba(255,255,255,0.55), transparent 60%),
+        radial-gradient(900px 700px at 85% 25%, rgba(255,255,255,0.35), transparent 60%),
+        linear-gradient(135deg, var(--bg1), var(--bg2), var(--bg3));
+    }
+
+    .page{
+      min-height: 100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding: 28px 16px 70px;
+      position: relative;
+      isolation:isolate;
+    }
+
+    .footer{
+      position: absolute;
+      bottom: 18px;
+      left: 0; right:0;
+      text-align:center;
+      font-size: 13px;
+      color: rgba(31,20,32,0.55);
+      user-select:none;
+      z-index: 5;
+    }
+
+    /* Background blobs */
+    .bgBlobs{
+      position:absolute;
+      inset:0;
+      overflow:hidden;
+      pointer-events:none;
+      z-index: 0;
+    }
+    .blob{
+      position:absolute;
+      filter: blur(25px);
+      opacity: 0.55;
+      border-radius: 999px;
+      animation: float 10s ease-in-out infinite;
+    }
+    .b1{ width: 420px; height: 420px; left: -120px; top: 60px; background: rgba(255, 255, 255, 0.55); }
+    .b2{ width: 520px; height: 520px; right: -200px; top: 120px; background: rgba(255, 120, 170, 0.35); animation-duration: 12s; }
+    .b3{ width: 520px; height: 520px; left: 20%; bottom: -260px; background: rgba(255, 200, 215, 0.45); animation-duration: 14s; }
+
+    @keyframes float{ 0%,100%{ transform: translateY(0) } 50%{ transform: translateY(-18px) } }
+
+    /* Floating hearts */
+    .hearts{
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      overflow:hidden;
+      z-index: 1;
+      opacity: 0.9;
+    }
+    .heart{
+      position:absolute;
+      left: calc((var(--i) * 5%) + 2%);
+      top: 105%;
+      width: 14px;
+      height: 14px;
+      opacity: 0;
+      transform: rotate(45deg);
+      animation: rise 10s linear infinite;
+      animation-delay: calc(var(--i) * -0.6s);
+    }
+    .heart::before, .heart::after{
+      content:"";
+      position:absolute;
+      width: 14px;
+      height: 14px;
+      background: rgba(255,255,255,0.55);
+      border-radius: 50%;
+    }
+    .heart::before{ left:-7px; top:0; }
+    .heart::after{ left:0; top:-7px; }
+    .heart{ background: rgba(255,255,255,0.55); border-radius: 2px; }
+
+    @keyframes rise{
+      0%{ transform: translateY(0) rotate(45deg) scale(0.8); opacity:0; }
+      10%{ opacity: 0.55; }
+      60%{ opacity: 0.28; }
+      100%{ transform: translateY(-120vh) rotate(45deg) scale(1.2); opacity:0; }
+    }
+
+    /* Flower petals (Confession + Yes page) */
+    .petals{
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      overflow:hidden;
+      z-index: 1;
+      opacity: 0.85;
+      display:none;
+    }
+    .petals.active{ display:block; }
+    .petal{
+      position:absolute;
+      left: calc((var(--i) * 6%) + 3%);
+      top: -10%;
+      width: 18px;
+      height: 18px;
+      opacity: 0;
+      transform: rotate(0deg);
+      animation: fall 9s linear infinite;
+      animation-delay: calc(var(--i) * -0.7s);
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,0.08));
+    }
+    .petal::before{
+      content:"🌸";
+      font-size: 18px;
+      display:block;
+    }
+    @keyframes fall{
+      0%{ transform: translateY(0) rotate(0deg); opacity:0; }
+      10%{ opacity:0.55; }
+      100%{ transform: translateY(120vh) rotate(220deg); opacity:0; }
+    }
+
+
+
+/* Decorations should never block clicks */
+.bgBlobs,
+.bgBlobs * ,
+.hearts,
+.flowers,
+.petals {
+  pointer-events: none;
+}
+
+/* Make sure your card sits above background layers */
+.wrap, .card {
+  position: relative;
+  z-index: 10;
+}
+
+/* Ensure the button is clickable */
+.btn {
+  position: relative;
+  z-index: 20;
+  pointer-events: auto;
+}
+
+
+
+    .wrap{
+      width: min(840px, 94vw);
+      position: relative;
+      z-index: 3;
+    }
+
+    .card{
+      position: relative;
+      border-radius: 26px;
+      padding: 26px 22px 20px;
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: rgba(31,20,32,0.65);
+      background: rgba(255,255,255,0.70);
+      border: 1px solid rgba(255,255,255,0.55);
+      user-select:none;
+    }
+
+    .title{
+      margin: 14px 0 8px;
+      text-align:center;
+      font-size: clamp(26px, 4vw, 36px);
+      line-height: 1.1;
+      letter-spacing: -0.5px;
+    }
+    .subtitle{
+      margin: 0 auto;
+      text-align:center;
+      max-width: 56ch;
+      color: var(--muted);
+      font-size: 14.5px;
+      line-height: 1.6;
+    }
+
+    .divider{
+      height: 1px;
+      margin: 18px 0 16px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.9), transparent);
+    }
+
+    .btnRow{
+      display:flex;
+      gap: 12px;
+      justify-content:center;
+      align-items:center;
+      flex-wrap:wrap;
+      margin-top: 14px;
+    }
+
+    .btn{
+      border: 0;
+      cursor: pointer;
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-weight: 800;
+      font-size: 15px;
+      transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:active{ transform: translateY(0) scale(0.99); }
+
+    .primary{
+      background: linear-gradient(135deg, #ff3e74, #ff7aa2);
+      color: #fff;
+      box-shadow: 0 14px 30px rgba(255, 60, 120, 0.28);
+    }
+    .primary:hover{ transform: translateY(-2px) scale(1.02); filter: brightness(1.02); }
+
+    .ghost{
+      background: rgba(255,255,255,0.92);
+      color: rgba(31,20,32,0.85);
+      border: 1px solid rgba(31,20,32,0.08);
+      box-shadow: 0 10px 20px rgba(20, 8, 18, 0.10);
+    }
+    .ghost:hover{ transform: translateY(-2px); }
+
+    .tinyHint{
+      margin-top: 10px;
+      text-align:center;
+      font-size: 12.5px;
+      color: rgba(31,20,32,0.55);
+      user-select:none;
+    }
+
+    /* Pages (sections) */
+    .section{ display:none; }
+    .section.active{ display:block; }
+
+    /* Gift card intro */
+    .giftTop{
+      display:flex;
+      justify-content:center;
+      margin-top: 8px;
+      font-size: 18px;
+      user-select:none;
+    }
+    .giftCard{
+      margin-top: 12px;
+      border-radius: 22px;
+      padding: 18px 16px;
+      background: rgba(255,255,255,0.78);
+      border: 1px dashed rgba(255, 62, 116, 0.30);
+      box-shadow: 0 12px 30px rgba(20, 8, 18, 0.12);
+    }
+    .fieldRow{
+      display:flex;
+      gap: 10px;
+      justify-content:center;
+      flex-wrap:wrap;
+      margin-top: 12px;
+    }
+    .input{
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(31,20,32,0.10);
+      background: rgba(255,255,255,0.92);
+      font-weight: 700;
+      min-width: 240px;
+      outline:none;
+    }
+    .input:focus{
+      border-color: rgba(255,62,116,0.35);
+      box-shadow: 0 0 0 4px rgba(255,62,116,0.12);
+    }
+
+    /* Confession cards grid */
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .miniCard{
+      border-radius: 18px;
+      padding: 14px 14px;
+      background: rgba(255,255,255,0.86);
+      border: 1px solid rgba(255, 120, 170, 0.18);
+      box-shadow: 0 12px 22px rgba(20, 8, 18, 0.10);
+      cursor:pointer;
+      transition: transform 160ms ease;
+      position:relative;
+      overflow:hidden;
+    }
+    .miniCard:hover{ transform: translateY(-2px); }
+    .miniCard:active{ transform: translateY(0) scale(0.99); }
+    .miniTag{
+      display:inline-flex;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(255, 180, 205, 0.22);
+      border: 1px solid rgba(255, 120, 170, 0.18);
+      color: rgba(31,20,32,0.70);
+    }
+    .miniTitle{
+      margin: 10px 0 0;
+      font-size: 14px;
+      color: rgba(31,20,32,0.78);
+      line-height: 1.4;
+      font-weight: 800;
+    }
+    .miniCard .floatEmoji{
+      position:absolute;
+      right: 12px;
+      bottom: 12px;
+      font-size: 20px;
+      opacity: 0.75;
+    }
+
+    @media (max-width: 780px){
+      .grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 460px){
+      .grid{ grid-template-columns: 1fr; }
+    }
+
+    /* Modal for confession text */
+    .modal{
+      position: fixed;
+      inset:0;
+      background: rgba(20, 8, 18, 0.38);
+      backdrop-filter: blur(10px);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal.active{ display:flex; }
+    .modalCard{
+      width: min(560px, 94vw);
+      border-radius: 22px;
+      padding: 18px 16px;
+      background: rgba(255,255,255,0.90);
+      border: 1px solid rgba(255,255,255,0.7);
+      box-shadow: 0 28px 80px rgba(20, 8, 18, 0.30);
+      text-align:center;
+    }
+    .modalCard h3{
+      margin: 6px 0 10px;
+      font-size: 20px;
+      letter-spacing:-0.2px;
+    }
+    .modalCard p{
+      margin: 0 auto 14px;
+      color: rgba(31,20,32,0.72);
+      line-height: 1.7;
+      max-width: 52ch;
+      font-weight: 600;
+    }
+
+    /* Valentine question buttons area */
+    .buttonsArea{
+      position: relative;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap: 14px;
+      min-height: 140px;
+      padding: 10px 0 6px;
+      margin-top: 8px;
+    }
+
+    /* No button (moves around) */
+    #noBtn{
+      position: relative;
+    }
+
+    /* Confetti overlay for final yes */
+    .overlay{
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding: 18px;
+      background: rgba(20, 8, 18, 0.35);
+      backdrop-filter: blur(10px);
+    }
+    .overlay.active{ display:flex; }
+    #confetti{
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+    }
+
+    .overlayCard{
+      position: relative;
+      z-index: 2;
+      width: min(720px, 94vw);
+      border-radius: 26px;
+      padding: 22px 18px 18px;
+      background: rgba(255,255,255,0.88);
+      border: 1px solid rgba(255,255,255,0.7);
+      box-shadow: 0 28px 80px rgba(20, 8, 18, 0.30);
+      text-align:center;
+    }
+    .bigEmoji{
+      font-size: 52px;
+      user-select:none;
+    }
+    .overlayTitle{
+      margin: 10px 0 6px;
+      font-size: clamp(22px, 3.5vw, 30px);
+      letter-spacing: -0.3px;
+    }
+    .overlayText{
+      margin: 0 auto 14px;
+      max-width: 60ch;
+      color: rgba(31,20,32,0.70);
+      line-height: 1.65;
+      font-weight: 650;
+    }
+
+    .teddyRow{
+      display:flex;
+      justify-content:center;
+      gap: 10px;
+      font-size: 28px;
+      user-select:none;
+      margin: 8px 0 6px;
+    }
+
+    /* Signature block */
+    .signatureBox{
+      margin: 14px auto 10px;
+      padding: 14px 12px;
+      border-radius: 18px;
+      background: rgba(255, 180, 205, 0.22);
+      border: 1px solid rgba(255, 120, 170, 0.18);
+      text-align:left;
+      max-width: 540px;
+    }
+    .signatureBox label{
+      display:block;
+      font-size: 12px;
+      color: rgba(31,20,32,0.62);
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .signatureGrid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .signatureGrid input{
+      width:100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(31,20,32,0.10);
+      background: rgba(255,255,255,0.92);
+      font-weight: 750;
+      outline:none;
+    }
+
+
+    /* Floating flower bubbles */
+.flowers{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+  z-index: 1;
+  opacity: 0.85;
+}
+
+.flower{
+  position:absolute;
+  left: calc((var(--i) * 6%) + 2%);
+  top: 110%;
+  font-size: 18px;
+  opacity: 0;
+  filter: drop-shadow(0 8px 16px rgba(0,0,0,0.06));
+  animation: flowerRise 12s linear infinite;
+  animation-delay: calc(var(--i) * -0.7s);
+}
+
+.flower::before{
+  content: var(--f);
+}
+
+@keyframes flowerRise{
+  0%{
+    transform: translateY(0) scale(0.85);
+    opacity: 0;
+  }
+  12%{ opacity: 0.65; }
+  60%{ opacity: 0.30; }
+  100%{
+    transform: translateY(-125vh) scale(1.25);
+    opacity: 0;
+  }
+}
+
+    .signatureGrid input:focus{
+      border-color: rgba(255,62,116,0.35);
+      box-shadow: 0 0 0 4px rgba(255,62,116,0.12);
+    }
+    @media (max-width: 520px){
+      .signatureGrid{ grid-template-columns: 1fr; }
+    }
+
+    .thankYou{
+      display:none;
+      margin-top: 10px;
+      padding: 12px 12px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.85);
+      border: 1px solid rgba(255, 120, 170, 0.16);
+      color: rgba(31,20,32,0.75);
+      font-weight: 800;
+      text-align:center;
+    }
+    .thankYou.active{ display:block; }
+
+    /* Teddy side */
+.valWrap{
+  display:grid;
+  grid-template-columns: 1fr 240px;
+  gap: 18px;
+  align-items:center;
+}
+
+.teddySide{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  user-select:none;
+  font-size: 120px;
+  filter: drop-shadow(0 16px 26px rgba(0,0,0,0.12));
+  animation: teddyFloat 3.6s ease-in-out infinite;
+}
+
+.teddySide .heartMini{
+  font-size: 22px;
+  position: absolute;
+  transform: translate(60px, -40px);
+  animation: heartPop 1.4s ease-in-out infinite;
+}
+
+@keyframes teddyFloat{
+  0%,100%{ transform: translateY(0); }
+  50%{ transform: translateY(-10px); }
+}
+@keyframes heartPop{
+  0%,100%{ transform: translate(60px,-40px) scale(1); opacity:0.9; }
+  50%{ transform: translate(60px,-46px) scale(1.18); opacity:1; }
+}
+
+@media (max-width: 860px){
+  .valWrap{ grid-template-columns: 1fr; }
+  .teddySide{ font-size: 96px; }
+}
+
+
+/* Video inside modal */
+.modalVideo{
+  width: 100%;
+  max-height: 260px;
+  border-radius: 16px;
+  margin: 10px 0 12px;
+  box-shadow: 0 16px 30px rgba(20, 8, 18, 0.14);
+  outline: none;
+}
+
+
+/* Card image thumbnail */
+.miniThumb{
+  width: 100%;
+  height: 110px;
+  border-radius: 14px;
+  object-fit: cover;
+  margin-top: 10px;
+  border: 1px solid rgba(255, 120, 170, 0.18);
+  box-shadow: 0 10px 18px rgba(20, 8, 18, 0.08);
+}
+
+/* Modal image bigger */
+.modalImg{
+  width: 100%;
+  max-height: 260px;
+  object-fit: cover;
+  border-radius: 16px;
+  margin: 10px 0 12px;
+  border: 1px solid rgba(255, 120, 170, 0.18);
+  box-shadow: 0 16px 30px rgba(20, 8, 18, 0.14);
+}
+
+
+
+
+.fieldRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+  z-index: 5;
+}
+
+.fieldRow::before,
+.fieldRow::after {
+  content: none !important;
+}
+
+.her-name {
+  pointer-events: none; /* name should not block button */
+}
+
+.btn {
+  pointer-events: auto;
+  z-index: 10;
+}
+
+
+
+
+  </style>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script>
+  emailjs.init("AshY9IMow8dlfzxYU");
+</script>
+
+</head>
+<body>
+  <main class="page">
+    <div class="bgBlobs" aria-hidden="true">
+      <span class="blob b1"></span>
+      <span class="blob b2"></span>
+      <span class="blob b3"></span>
+    </div>
+
+    <div class="hearts" aria-hidden="true" id="hearts"></div>
+    <div class="flowers" aria-hidden="true" id="flowers"></div>
+
+
+    <div class="petals" aria-hidden="true" id="petals"></div>
+
+    <section class="wrap">
+      <div class="card">
+
+        <!-- SECTION 1: INTRO / GIFT CARD -->
+        <section class="section active" id="secIntro">
+          <div class="badge">A little message for you 💌</div>
+          <div class="giftTop">🎁✨💗✨🎁</div>
+
+          <h1 class="title">Hey <span id="girlNamePreview">Dear</span>…</h1>
+          <p class="subtitle">
+            I want to confess my feelings for you.
+            Would you please listen? 🥺💖
+          </p>
+
+          <div class="giftCard">
+            <p class="subtitle" style="margin:0;">
+                        </p>
+      <div class="fieldRow">
+  <!-- Hidden input for JS (DO NOT REMOVE) -->
+  <input type="hidden" id="girlNameInput" value="Susmita (Princess)">
+
+  <h2 class="her-name">Dear Sabina 💕</h2>
+
+  <button class="btn primary" id="introYesBtn" type="button">
+    Yes, I’ll listening 💘
+  </button>
+</div>
+      
+
+            <div class="tinyHint">Tip: you might get lots of surprises. 😌</div>
+          </div>
+        </section>
+
+        <!-- SECTION 2: CONFESSION CARDS -->
+        <section class="section" id="secConfession">
+          <div class="badge">Confession Garden 🌸</div>
+          <h1 class="title">For <span id="girlNameConf">you</span>, from my heart 💗</h1>
+          <p class="subtitle">
+            Touch the cards… each one is a small truth about how I see you.
+            (There are many — because you’re that special.)
+          </p>
+
+          <div class="divider"></div>
+
+          <div class="grid" id="confGrid"></div>
+
+          <div class="btnRow">
+            <button class="btn ghost" id="backToIntro">⬅ Back</button>
+            <button class="btn primary" id="toValentine">Next ➜</button>
+          </div>
+          <div class="tinyHint">Animated flowers are falling just for you 🌸</div>
+        </section>
+
+        <!-- SECTION 3: VALENTINE QUESTION -->
+        <section class="section" id="secValentine">
+  <div class="badge">Valentine Question 💞</div>
+
+  <div class="valWrap">
+    <div>
+      <h1 class="title">Will you be my Valentine, <span id="girlNameVal">beautiful</span>? 💘</h1>
+<p class="subtitle">
+  I know you reply when you're in the mood… and disappear like a mystery the rest of the time 😌
+  But somehow, even your random replies make my day better.
+  I actually enjoy our little unpredictable conversations.
+  So I thought I’d take the risk and ask you something special this Valentine’s Day. Just wanted to make your day special. I hope you love that. 💕
+</p>
+
+
+      <div class="divider"></div>
+
+      <div class="buttonsArea" id="valButtonsArea">
+        <button class="btn primary" id="ofCourseBtn">Of course 💘</button>
+        <button class="btn ghost" id="noBtn">No 🙈</button>
+      </div>
+
+      <div class="btnRow">
+        <button class="btn ghost" id="backToConf">⬅ Back</button>
+      </div>
+      <div class="tinyHint">(Tip: the “No” button is shy 😌)</div>
+    </div>
+
+    <div class="teddySide" style="position:relative;">
+      🧸
+      <span class="heartMini">💗</span>
+    </div>
+  </div>
+</section>
+
+
+        <!-- SECTION 4: NO PAGE -->
+        <section class="section" id="secNo">
+          <div class="badge">You’re teasing me 😤💗</div>
+          <h1 class="title">I know you were kidding 😌</h1>
+          <p class="subtitle">
+            Now go back and select <b>Of course</b>… because we both know that’s the right answer 💘
+          </p>
+          <div class="divider"></div>
+          <div class="btnRow">
+            <button class="btn primary" id="goBackToYes">Back to the question ⬅</button>
+          </div>
+        </section>
+
+      </div>
+    </section>
+
+    <footer class="footer">Made with ❤️ by Narayan</footer>
+  </main>
+
+  <!-- Confession Modal -->
+  <div class="modal" id="modal">
+    <div class="modalCard">
+      <div style="font-size:30px; user-select:none;">💌</div>
+      <h3 id="modalTitle">A confession</h3>
+     <img id="modalImg" class="modalImg" alt="" style="display:none;" />
+<video id="modalVideo" class="modalVideo" controls style="display:none;"></video>
+<p id="modalText">...</p>
+<button class="btn primary" id="closeModal">Close ✨</button>
+
+    </div>
+  </div>
+
+  <!-- FINAL YES OVERLAY -->
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true">
+    <canvas id="confetti"></canvas>
+    <div class="overlayCard">
+      <div class="bigEmoji">🧸💖</div>
+      <div class="teddyRow">🌸 💗 😊 💗 🌸</div>
+      <h2 class="overlayTitle">Yayyy!! It’s official 😭💞</h2>
+      <p class="overlayText">
+        <span id="finalName">Love</span>, thank you for choosing me.
+        I promise to love you gently, respect you deeply, and keep making you smile.
+        Now let’s sign this cute little agreement and pick our first ever date. 🥰
+      </p>
+
+      <div class="signatureBox">
+        <label>Digital Signature (type your name) + Pick a date</label>
+        <div class="signatureGrid">
+          <input id="sigName" type="text" placeholder="Your name (signature)" />
+          <input id="sigDate" type="date" />
+        </div>
+        <div class="btnRow" style="justify-content:flex-start; margin-top:10px;">
+          <button class="btn primary" id="submitSig">Sign & Confirm ✍️</button>
+          <button class="btn ghost" id="closeOverlay">Close ✨</button>
+        </div>
+
+        <div class="thankYou" id="thankYou"></div>
+        <div class="formWrap" id="formWrap" style="display:none; margin-top:16px;">
+  <h3 style="text-align:center; margin-bottom:10px;">Send this to me 💌</h3>
+
+  <div id="formWrap" style="display:block;">
+
+  <iframe
+    src="https://docs.google.com/forms/d/e/1FAIpQLScU6pOAHb0BoiC9BlZEOROFxsipWzKzjWCb3gCbyB685y9pPg/viewform?embedded=true"
+    width="100%"
+    height="850"
+    frameborder="0">
+  </iframe>
+</div>
+
+
+
+</div>
+
+      </div>
+    </div>
+  </div>
+<audio id="bgMusic" src="music.mp3" loop preload="auto"></audio>
+
+  <script>
+    // ===== Background hearts =====
+    const heartsWrap = document.getElementById("hearts");
+    for (let i = 1; i <= 18; i++) {
+      const s = document.createElement("span");
+      s.className = "heart";
+      s.style.setProperty("--i", i);
+      heartsWrap.appendChild(s);
+    }
+
+
+    
+// ===== Background music (soft, single loop) =====
+const bgMusic = document.getElementById("bgMusic");
+
+function startMusicOnce() {
+  if (bgMusic.paused) {
+    bgMusic.volume = 0.25;   // 🔉 LOW volume (perfect)
+    bgMusic.play().catch(() => {
+      console.log("Music blocked until user interaction");
+    });
+  }
+}
+
+
+
+
+
+    // ===== Floating flower bubbles =====
+const flowersWrap = document.getElementById("flowers");
+const flowerEmojis = ["🌹","🌷","🌸","💐","🌺","🌻","🪷"];
+
+for (let i = 1; i <= 16; i++){
+  const f = document.createElement("span");
+  f.className = "flower";
+  f.style.setProperty("--i", i);
+  f.style.setProperty("--f", `"${flowerEmojis[i % flowerEmojis.length]}"`);
+  f.style.left = (Math.random() * 100) + "%";       // random horizontal
+  f.style.fontSize = (16 + Math.random() * 10) + "px";
+  f.style.animationDuration = (10 + Math.random() * 8) + "s";
+  flowersWrap.appendChild(f);
+}
+
+
+    // ===== Petals (flowers) =====
+    const petalsWrap = document.getElementById("petals");
+    for (let i = 1; i <= 16; i++) {
+      const p = document.createElement("span");
+      p.className = "petal";
+      p.style.setProperty("--i", i);
+      petalsWrap.appendChild(p);
+    }
+    function setPetals(active){
+      petalsWrap.classList.toggle("active", active);
+    }
+
+    // ===== Sections navigation =====
+    const secIntro = document.getElementById("secIntro");
+    const secConf = document.getElementById("secConfession");
+    const secVal = document.getElementById("secValentine");
+    const secNo = document.getElementById("secNo");
+
+    function showSection(sec){
+      [secIntro, secConf, secVal, secNo].forEach(s => s.classList.remove("active"));
+      sec.classList.add("active");
+
+      // petals only on confession + final yes overlay (handled separately)
+      setPetals(sec === secConf);
+    }
+
+    // ===== Name handling =====
+    const girlNameInput = document.getElementById("girlNameInput");
+    const girlNamePreview = document.getElementById("girlNamePreview");
+    const girlNameConf = document.getElementById("girlNameConf");
+    const girlNameVal = document.getElementById("girlNameVal");
+    const finalName = document.getElementById("finalName");
+
+    function getName(){
+      const n = (girlNameInput.value || "").trim();
+      return n.length ? n : "love";
+    }
+    function syncName(){
+      const n = getName();
+      girlNamePreview.textContent = n;
+      girlNameConf.textContent = n;
+      girlNameVal.textContent = n;
+      finalName.textContent = n;
+    }
+    girlNameInput.addEventListener("input", syncName);
+
+    // ===== Confession cards =====
+    const confGrid = document.getElementById("confGrid");
+    const modal = document.getElementById("modal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalText = document.getElementById("modalText");
+    const closeModal = document.getElementById("closeModal");
+
+    const confessions = [
+  {
+    tag: "Truth #1",
+    title: "You have the most prettiest eyes",
+    emoji: "💗",
+    img: "eyes.jpg",
+    video: "",
+    text: "When I look into your eyes, everything else disappears. They’re my favorite place to get lost."
+  },
+  {
+    tag: "Truth #2",
+    title: "Your smile is my favorite thing",
+    emoji: "😊",
+    img: "smile.jpg",
+    video: "",
+    text: "Your smile fixes my worst days without even trying. It’s honestly my weakness."
+  },
+  {
+    tag: "Truth #3",
+    title: "You’re not just pretty — you’re special",
+    emoji: "✨",
+    img: "pretty.jpg",
+    video: "",
+    text: "This isn’t just about looks. It’s your heart, your vibe, your presence — that’s what makes you rare."
+  },
+  {
+    tag: "Truth #4",
+    title: "I notice your pretty hair",
+    emoji: "🌸",
+    img: "hair.jpg",
+    video: "",
+    text: "The way your hair frames your face… it’s one of those little things I notice more than I admit."
+  },
+
+  {
+    tag: "Truth #5",
+    title: "I want to care for you",
+    emoji: "🫶",
+    img: "",
+    video: "video2.mp4",
+    text: "On your hard days, I want to be the one who listens, supports, and reminds you you’re never alone."
+  },
+  
+  {
+    tag: "Truth #6",
+    title: "You feel like peace",
+    emoji: "🕊️",
+    img: "peace.jpg",
+    video: "",
+    text: "Even when everything is chaotic, you feel calm. Like a safe place I didn’t know I needed."
+  },
+  {
+    tag: "Truth #7",
+    title: "I love your personality",
+    emoji: "💞",
+    img: "",
+    video: "",
+    text: "Cute, smart, funny, and effortlessly charming — your personality is dangerously attractive."
+  },
+
+  {
+    tag: "Truth #8",
+    title: "You look reallyy prettyyyy in sarti",
+    emoji: "🍀",
+    img: "saree.jpg",
+    video: "",
+    text: "When i see you in a saree it already vibes like winning. You make ordinary moments feel special."
+  },
+  
+  {
+    tag: "Truth #9",
+    title: "You inspire me",
+    emoji: "🔥",
+    img: "",
+    video: "",
+    text: "You make me want to be better — not to impress the world, but to deserve you."
+  },
+  {
+    tag: "Truth #10",
+    title: "This is real",
+    emoji: "💌",
+    img: "",
+    video: "",
+    text: "I’m not here for temporary feelings. I’m here because you genuinely matter to me."
+  },
+  {
+    tag: "Bonus",
+    title: "You’re my favorite thought",
+    emoji: "🧠",
+    img: "",
+    video: "",
+    text: "Even when I’m busy, my mind randomly checks on you and wonders if you’re okay."
+  },
+  {
+    tag: "Bonus",
+    title: "You’re my soft spot",
+    emoji: "🫠",
+    img: "",
+    video: "",
+    text: "You don’t even try… and still you make my heart act funny."
+  }
+];
+
+//const modalImg = document.getElementById("modalImg");
+
+//const modalImg = document.getElementById("modalImg");
+const modalVideo = document.getElementById("modalVideo");
+
+function buildConfGrid(){
+  confGrid.innerHTML = "";
+
+  confessions.forEach((c) => {
+    const el = document.createElement("button");
+    el.className = "miniCard";
+    el.type = "button";
+
+    // NO thumbnail — clean surprise cards
+    el.innerHTML = `
+      <span class="miniTag">${c.tag}</span>
+      <div class="miniTitle">${c.title}</div>
+      <div class="floatEmoji">${c.emoji}</div>
+    `;
+
+    el.addEventListener("click", () => {
+      modalTitle.textContent = c.title;
+      modalText.textContent = c.text;
+
+      // Reset media
+      modalImg.style.display = "none";
+      modalVideo.style.display = "none";
+      modalVideo.pause();
+      modalVideo.src = "";
+
+      // Show image OR video (surprise!)
+      if (c.img) {
+        modalImg.src = c.img;
+        modalImg.style.display = "block";
+      }
+
+      if (c.video) {
+        modalVideo.src = c.video;
+        modalVideo.style.display = "block";
+      }
+
+      modal.classList.add("active");
+    });
+
+    confGrid.appendChild(el);
+  });
+}
+
+
+
+    
+    
+    buildConfGrid();
+
+    closeModal.addEventListener("click", () => modal.classList.remove("active"));
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.classList.remove("active");
+    });
+
+    // ===== Buttons navigation =====
+    document.getElementById("introYesBtn").addEventListener("click", () => {
+  startMusicOnce();   // 🎵 music starts here
+  syncName();
+  showSection(secConf);
+});
+
+
+    document.getElementById("backToIntro").addEventListener("click", () => showSection(secIntro));
+    document.getElementById("toValentine").addEventListener("click", () => {
+      syncName();
+      showSection(secVal);
+    });
+    document.getElementById("backToConf").addEventListener("click", () => showSection(secConf));
+    document.getElementById("goBackToYes").addEventListener("click", () => showSection(secVal));
+
+    // ===== Valentine "No" button logic (stay inside container + return to original) =====
+const valButtonsArea = document.getElementById("valButtonsArea");
+const ofCourseBtn = document.getElementById("ofCourseBtn");
+const noBtn = document.getElementById("noBtn");
+
+const noLines = [
+  "No 🙈",
+  "Are you sure?  😳",
+  "I love you more and more, still no? 💗",
+  "I can cook food for you, still no? 🍝",
+  "I can deal with your period cramps,still no? 🥺",
+  "I can give you a massage, still no? 💆‍♀️",
+  "I’ll bring you snacks anytime, still no? 🍫",
+  "I’ll hold you when you’re sad,still no? 🤍",
+  "I’ll hype you up always, still no? 🔥",
+  "Please select another… 😭💘",
+  "Okay… you can click now 😶‍🌫️"
+];
+
+let noTries = 0;
+
+function clamp(n, min, max){ return Math.max(min, Math.min(max, n)); }
+
+// Save original position (so we can put it back)
+const noOriginal = {
+  position: getComputedStyle(noBtn).position,
+  left: noBtn.style.left,
+  top: noBtn.style.top
+};
+
+function restoreNoToOriginalSpot(){
+  noBtn.style.position = "relative";
+  noBtn.style.left = "";
+  noBtn.style.top = "";
+}
+
+function updateYesGrowth(){
+  const scale = clamp(1 + noTries * 0.10, 1, 1.9);
+  ofCourseBtn.style.transform = `scale(${scale})`;
+}
+
+// Move ONLY inside the buttons container
+function randomizeNoInsideContainer(){
+  // container size
+  const areaRect = valButtonsArea.getBoundingClientRect();
+
+  // button sizes
+  const noRect = noBtn.getBoundingClientRect();
+  const yesRect = ofCourseBtn.getBoundingClientRect();
+
+  // yes button position relative to container
+  const yesX = yesRect.left - areaRect.left;
+  const yesY = yesRect.top - areaRect.top;
+
+  // bounds inside container
+  const padding = 12;
+  const maxX = areaRect.width - noRect.width - padding;
+  const maxY = areaRect.height - noRect.height - padding;
+
+  // area that we must avoid (yes button + some margin)
+  const avoidMargin = 18;
+  const avoid = {
+    x1: yesX - avoidMargin,
+    y1: yesY - avoidMargin,
+    x2: yesX + yesRect.width + avoidMargin,
+    y2: yesY + yesRect.height + avoidMargin
+  };
+
+  function intersects(x, y){
+    const x2 = x + noRect.width;
+    const y2 = y + noRect.height;
+    return !(x2 < avoid.x1 || x > avoid.x2 || y2 < avoid.y1 || y > avoid.y2);
+  }
+
+  // Try multiple random positions until one doesn't overlap the yes button
+  let x = padding, y = padding;
+  let tries = 0;
+
+  while (tries < 40){
+    x = padding + Math.random() * Math.max(0, maxX - padding);
+    y = padding + Math.random() * Math.max(0, maxY - padding);
+
+    if (!intersects(x, y)) break;
+    tries++;
+  }
+
+  // Apply position
+  noBtn.style.position = "absolute";
+  noBtn.style.left = x + "px";
+  noBtn.style.top = y + "px";
+}
+
+
+function onNoAttempt(){
+  noTries++;
+  const idx = Math.min(noTries, noLines.length - 1);
+  noBtn.textContent = noLines[idx];
+
+  updateYesGrowth();
+
+  // For first 9 tries: move inside container
+  if (noTries < 10){
+    randomizeNoInsideContainer();
+  } else {
+    // On 10th: return to original place
+    restoreNoToOriginalSpot();
+  }
+}
+
+// Hover moves it away (only for first 9)
+noBtn.addEventListener("mouseenter", () => {
+  if (noTries < 10) onNoAttempt();
+});
+
+// Click: before 10 it runs away; after 10 it allows click and goes to "No page"
+noBtn.addEventListener("click", () => {
+  if (noTries < 10) {
+    onNoAttempt();
+  } else {
+    // allowed click
+    showSection(secNo);
+  }
+});
+
+
+    // ===== Final YES overlay + confetti + signature =====
+    const overlay = document.getElementById("overlay");
+    const closeOverlay = document.getElementById("closeOverlay");
+    const submitSig = document.getElementById("submitSig");
+    const sigName = document.getElementById("sigName");
+    const sigDate = document.getElementById("sigDate");
+    const thankYou = document.getElementById("thankYou");
+
+    ofCourseBtn.addEventListener("click", () => {
+      syncName();
+      overlay.classList.add("active");
+      thankYou.classList.remove("active");
+      thankYou.textContent = "";
+      // petals behind overlay too
+      setPetals(true);
+      startConfetti();
+    });
+
+    closeOverlay.addEventListener("click", () => {
+      overlay.classList.remove("active");
+      stopConfetti();
+      // return petals only if confession page visible
+      setPetals(secConf.classList.contains("active"));
+    });
+
+   submitSig.addEventListener("click", async () => {
+  const n = (sigName.value || "").trim();
+  const d = (sigDate.value || "").trim();
+
+  if (!n) {
+    thankYou.textContent = "Please type your name (signature) 🥺✍️";
+    thankYou.classList.add("active");
+    return;
+  }
+
+  if (!d) {
+    thankYou.textContent = "Please pick a date first 🥺📅";
+    thankYou.classList.add("active");
+    return;
+  }
+
+  const niceDate = new Date(d + "T00:00:00").toLocaleDateString(undefined, {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric"
+  });
+
+  // Show success immediately (UX)
+  thankYou.textContent = `Thank you, ${n} 💖 Date confirmed: ${niceDate}. See you My Dear.`;
+  thankYou.classList.add("active");
+
+ try {
+  const res = await emailjs.send(
+    "service_qzpk0cd",
+    "template_215qqhd",
+    {
+      answer: "Yes",
+      name: n,
+      date: niceDate,
+      page_url: window.location.href,
+      time: new Date().toLocaleString(),
+      email: "narayanpokhrel773@gmail.com" // dummy is OK
+    }
+  );
+
+  console.log("EmailJS response:", res);
+
+  if (res.status === 200) {
+    thankYou.textContent = `Thank you, ${n} 💖 Date confirmed: ${niceDate}. Sent to me ✅`;
+  } else {
+    thankYou.textContent = "❌ Email not confirmed. Check EmailJS History.";
+  }
+
+
+} catch (err) {
+  console.error("EmailJS error:", err);
+  thankYou.textContent = "❌ Email failed. Please try again.";
+}
+});
+
+
+
+    // ===== Confetti canvas =====
+    const canvas = document.getElementById("confetti");
+    const ctx = canvas.getContext("2d");
+    let raf = null;
+    let pieces = [];
+
+    function resizeCanvas(){
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      canvas.style.width = window.innerWidth + "px";
+      canvas.style.height = window.innerHeight + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resizeCanvas);
+
+    const colors = ["#ff4d7d", "#ff7aa2", "#ffd1dc", "#ffb3c7", "#ffffff"];
+
+    function spawnBurst(){
+      const count = 170;
+      for (let i = 0; i < count; i++){
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 6;
+        pieces.push({
+          x: window.innerWidth/2 + (Math.random()*40 - 20),
+          y: window.innerHeight/3 + (Math.random()*40 - 20),
+          vx: Math.cos(angle)*speed,
+          vy: Math.sin(angle)*speed - 2,
+          size: 3 + Math.random()*7,
+          rot: Math.random()*Math.PI*2,
+          vr: (Math.random()-0.5)*0.25,
+          shape: Math.random() > 0.6 ? "circle" : "rect",
+          life: 240 + Math.random()*120,
+          c: colors[Math.floor(Math.random()*colors.length)]
+        });
+      }
+    }
+
+    function draw(){
+      ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
+      const gravity = 0.08;
+      const drag = 0.995;
+
+      for (const p of pieces){
+        p.vx *= drag;
+        p.vy = p.vy * drag + gravity;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+        p.life -= 1;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.c;
+
+        if (p.shape === "circle"){
+          ctx.beginPath();
+          ctx.arc(0,0,p.size*0.6,0,Math.PI*2);
+          ctx.fill();
+        } else {
+          ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size*0.7);
+        }
+        ctx.restore();
+      }
+
+      pieces = pieces.filter(p =>
+        p.life > 0 &&
+        p.x > -50 && p.x < window.innerWidth + 50 &&
+        p.y < window.innerHeight + 80
+      );
+
+      if (pieces.length < 70) spawnBurst();
+      raf = requestAnimationFrame(draw);
+    }
+
+    function startConfetti(){
+      resizeCanvas();
+      pieces = [];
+      spawnBurst();
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(draw);
+    }
+
+    function stopConfetti(){
+      if (raf) cancelAnimationFrame(raf);
+      raf = null;
+      pieces = [];
+      ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
+    }
+
+    // Initial name sync
+    syncName();
+  </script>
+</body>
+</html>
